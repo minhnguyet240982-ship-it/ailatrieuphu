@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Là Triệu Phú - Vật Lí Kim Loại</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&amp;family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    
+    body {
+      font-family: 'Roboto', sans-serif;
+      overflow: hidden;
+    }
+    
+    .game-title {
+      font-family: 'Orbitron', sans-serif;
+    }
+    
+    /* Background với gradient động */
+    .game-bg {
+      background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 25%, #0d0d3d 50%, #1a0a3e 75%, #0a0a2e 100%);
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+    }
+    
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    
+    /* Hiệu ứng ánh sáng xung quanh */
+    .light-beam {
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      top: -50%;
+      left: -50%;
+      background: conic-gradient(from 0deg, transparent, rgba(255,215,0,0.03), transparent, rgba(100,149,237,0.03), transparent);
+      animation: rotate 20s linear infinite;
+    }
+    
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Answer buttons */
+    .answer-btn {
+      background: linear-gradient(180deg, #1e3a5f 0%, #0d1f3c 100%);
+      border: 2px solid #3a7bd5;
+      clip-path: polygon(5% 0%, 95% 0%, 100% 50%, 95% 100%, 5% 100%, 0% 50%);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .answer-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s ease;
+    }
+    
+    .answer-btn:hover::before {
+      left: 100%;
+    }
+    
+    .answer-btn:hover {
+      background: linear-gradient(180deg, #2a5298 0%, #1e3a5f 100%);
+      border-color: #ffd700;
+      transform: scale(1.02);
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+    }
+    
+    .answer-btn.selected {
+      background: linear-gradient(180deg, #ffa500 0%, #cc8400 100%);
+      border-color: #ffd700;
+      animation: pulse 0.5s ease;
+    }
+    
+    .answer-btn.correct {
+      background: linear-gradient(180deg, #28a745 0%, #1e7e34 100%);
+      border-color: #51cf66;
+      animation: correctPulse 0.6s ease;
+    }
+    
+    .answer-btn.wrong {
+      background: linear-gradient(180deg, #dc3545 0%, #a71d2a 100%);
+      border-color: #ff6b6b;
+      animation: shake 0.5s ease;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    @keyframes correctPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(81, 207, 102, 0.4); }
+      50% { transform: scale(1.03); box-shadow: 0 0 30px rgba(81, 207, 102, 0.6); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(81, 207, 102, 0.4); }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-10px); }
+      80% { transform: translateX(10px); }
+    }
+    
+    /* Prize ladder */
+    .prize-item {
+      transition: all 0.3s ease;
+    }
+    
+    .prize-item.current {
+      background: linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.3), transparent);
+      color: #ffd700;
+      font-weight: bold;
+      transform: scale(1.05);
+    }
+    
+    .prize-item.passed {
+      color: #51cf66;
+    }
+    
+    .prize-item.milestone {
+      color: #ffd700;
+    }
+    
+    /* Timer bar */
+    .timer-bar {
+      background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+      transition: width 0.1s linear;
+    }
+    
+    .timer-container {
+      background: rgba(0,0,0,0.5);
+      border: 2px solid #3a7bd5;
+    }
+    
+    /* Stars animation */
+    .star {
+      position: fixed;
+      font-size: 24px;
+      pointer-events: none;
+      z-index: 1000;
+      animation: starFall 2s ease-out forwards;
+    }
+    
+    @keyframes starFall {
+      0% {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg) scale(1);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(-100px) rotate(180deg) scale(1.5);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(100px) rotate(360deg) scale(0);
+      }
+    }
+    
+    /* Confetti */
+    .confetti {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+      animation: confettiFall 3s ease-out forwards;
+    }
+    
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translateY(-20px) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(100%) rotate(720deg);
+      }
+    }
+    
+    /* Screen shake */
+    .screen-shake {
+      animation: screenShake 0.5s ease;
+    }
+    
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      10% { transform: translate(-5px, -5px); }
+      20% { transform: translate(5px, 5px); }
+      30% { transform: translate(-5px, 5px); }
+      40% { transform: translate(5px, -5px); }
+      50% { transform: translate(-5px, -5px); }
+      60% { transform: translate(5px, 5px); }
+      70% { transform: translate(-5px, 5px); }
+      80% { transform: translate(5px, -5px); }
+      90% { transform: translate(-5px, 5px); }
+    }
+    
+    /* Question box */
+    .question-box {
+      background: linear-gradient(180deg, #1a2a4a 0%, #0d1a30 100%);
+      border: 3px solid #3a7bd5;
+      clip-path: polygon(3% 0%, 97% 0%, 100% 15%, 100% 85%, 97% 100%, 3% 100%, 0% 85%, 0% 15%);
+    }
+    
+    /* Logo glow */
+    .logo-glow {
+      text-shadow: 0 0 10px #ffd700, 0 0 20px #ffd700, 0 0 30px #ffd700;
+    }
+    
+    /* Result modal */
+    .modal-overlay {
+      backdrop-filter: blur(5px);
+    }
+    
+    .result-card {
+      background: linear-gradient(135deg, #1a1a4e 0%, #0a0a2e 100%);
+      border: 3px solid #ffd700;
+      animation: modalAppear 0.5s ease;
+    }
+    
+    @keyframes modalAppear {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    /* Lifeline buttons */
+    .lifeline-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #2a5298 0%, #1e3a5f 100%);
+      border: 2px solid #3a7bd5;
+      transition: all 0.3s ease;
+    }
+    
+    .lifeline-btn:hover:not(.used) {
+      background: linear-gradient(180deg, #ffa500 0%, #cc8400 100%);
+      border-color: #ffd700;
+      transform: scale(1.1);
+    }
+    
+    .lifeline-btn.used {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    
+    /* Visual feedback text */
+    .feedback-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 1001;
+      animation: feedbackPop 1.5s ease-out forwards;
+    }
+    
+    .feedback-text.correct {
+      color: #51cf66;
+      text-shadow: 0 0 20px #51cf66;
+    }
+    
+    .feedback-text.wrong {
+      color: #ff6b6b;
+      text-shadow: 0 0 20px #ff6b6b;
+    }
+    
+    @keyframes feedbackPop {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+    }
+    
+    /* Timer pulse when low */
+    .timer-critical {
+      animation: timerPulse 0.5s ease infinite;
+    }
+    
+    @keyframes timerPulse {
+      0%, 100% { box-shadow: 0 0 5px #ff0000; }
+      50% { box-shadow: 0 0 20px #ff0000, 0 0 30px #ff0000; }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full m-0 p-0">
+  <div id="app" class="game-bg h-full w-full relative overflow-hidden"><!-- Light beam effect -->
+   <div class="light-beam"></div><!-- Start Screen -->
+   <div id="start-screen" class="absolute inset-0 flex flex-col items-center justify-center z-10 p-4">
+    <div class="text-center">
+     <h1 id="main-title" class="game-title text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-yellow-200 to-yellow-400 logo-glow mb-4">AI LÀ TRIỆU PHÚ</h1>
+     <p id="subject-text" class="text-xl md:text-2xl text-blue-300 mb-2">Chủ đề: Tính chất vật lí của kim loại</p>
+     <p class="text-lg text-gray-400 mb-8">Hóa học lớp 12</p>
+     <div class="bg-black/30 rounded-xl p-6 mb-8 max-w-md mx-auto border border-blue-500/30">
+      <h3 class="text-yellow-400 font-bold mb-3">📋 Luật chơi:</h3>
+      <ul class="text-left text-gray-300 text-sm space-y-2">
+       <li>• 15 câu hỏi với độ khó tăng dần</li>
+       <li>• Mỗi câu có 30 giây để trả lời</li>
+       <li>• 3 trợ giúp: 50:50, Hỏi khán giả, Đổi câu hỏi</li>
+       <li>• Mốc an toàn: Câu 5 và Câu 10</li>
+      </ul>
+     </div><button id="start-btn" class="px-12 py-4 text-xl font-bold text-black bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full hover:from-yellow-300 hover:to-yellow-500 transform hover:scale-105 transition-all shadow-lg hover:shadow-yellow-500/50"> 🎮 BẮT ĐẦU CHƠI </button>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="absolute inset-0 hidden z-10">
+    <div class="h-full flex flex-col md:flex-row p-2 md:p-4 gap-2 md:gap-4"><!-- Main Game Area -->
+     <div class="flex-1 flex flex-col min-h-0"><!-- Header -->
+      <div class="flex justify-between items-center mb-2 md:mb-4">
+       <div class="flex items-center gap-2"><span class="text-yellow-400 font-bold text-sm md:text-lg">Câu hỏi</span> <span id="question-number" class="text-white font-bold text-xl md:text-3xl">1</span> <span class="text-gray-400 text-sm md:text-lg">/15</span>
+       </div><!-- Lifelines -->
+       <div class="flex gap-2"><button id="lifeline-5050" class="lifeline-btn flex items-center justify-center text-white font-bold text-xs" title="50:50"> 50:50 </button> <button id="lifeline-audience" class="lifeline-btn flex items-center justify-center text-lg" title="Hỏi khán giả"> 👥 </button> <button id="lifeline-switch" class="lifeline-btn flex items-center justify-center text-lg" title="Đổi câu hỏi"> 🔄 </button>
+       </div>
+      </div><!-- Timer -->
+      <div class="timer-container rounded-full h-4 md:h-6 mb-3 md:mb-4 overflow-hidden">
+       <div id="timer-bar" class="timer-bar h-full w-full"></div>
+      </div>
+      <div id="timer-text" class="text-center text-white font-bold text-lg md:text-xl mb-2">
+       30
+      </div><!-- Question Box -->
+      <div class="question-box p-4 md:p-6 mb-3 md:mb-4">
+       <p id="question-text" class="text-white text-center text-base md:text-xl font-medium leading-relaxed">Câu hỏi sẽ hiển thị ở đây...</p>
+      </div><!-- Answers -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 flex-1"><button id="answer-a" class="answer-btn py-3 md:py-4 px-4 md:px-6 text-white text-sm md:text-base font-medium text-left"> <span class="text-yellow-400 font-bold mr-2">A:</span> <span class="answer-text">Đáp án A</span> </button> <button id="answer-b" class="answer-btn py-3 md:py-4 px-4 md:px-6 text-white text-sm md:text-base font-medium text-left"> <span class="text-yellow-400 font-bold mr-2">B:</span> <span class="answer-text">Đáp án B</span> </button> <button id="answer-c" class="answer-btn py-3 md:py-4 px-4 md:px-6 text-white text-sm md:text-base font-medium text-left"> <span class="text-yellow-400 font-bold mr-2">C:</span> <span class="answer-text">Đáp án C</span> </button> <button id="answer-d" class="answer-btn py-3 md:py-4 px-4 md:px-6 text-white text-sm md:text-base font-medium text-left"> <span class="text-yellow-400 font-bold mr-2">D:</span> <span class="answer-text">Đáp án D</span> </button>
+      </div>
+     </div><!-- Prize Ladder (hidden on mobile, shown on md+) -->
+     <div class="hidden md:block w-48 bg-black/40 rounded-xl p-3 border border-blue-500/30">
+      <h3 class="text-yellow-400 font-bold text-center mb-3 text-sm">💰 THANG GIẢI THƯỞNG</h3>
+      <div id="prize-ladder" class="space-y-1 text-xs"><!-- Generated by JS -->
+      </div>
+     </div>
+    </div>
+   </div><!-- Result Modal -->
+   <div id="result-modal" class="absolute inset-0 hidden z-50 flex items-center justify-center p-4 modal-overlay bg-black/70">
+    <div class="result-card rounded-2xl p-6 md:p-8 max-w-md w-full text-center">
+     <div id="result-icon" class="text-6xl md:text-8xl mb-4">
+      🏆
+     </div>
+     <h2 id="result-title" class="game-title text-2xl md:text-3xl font-bold text-yellow-400 mb-4">KẾT QUẢ</h2>
+     <p id="result-message" class="text-white text-lg mb-2">Bạn đã hoàn thành trò chơi!</p>
+     <p id="result-score" class="text-3xl font-bold text-green-400 mb-6">0 điểm</p>
+     <p id="result-prize" class="text-yellow-400 text-xl mb-6">Giải thưởng: 0đ</p><button id="play-again-btn" class="px-8 py-3 text-lg font-bold text-black bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full hover:from-yellow-300 hover:to-yellow-500 transform hover:scale-105 transition-all"> 🔄 CHƠI LẠI </button>
+    </div>
+   </div><!-- Audience Poll Modal -->
+   <div id="audience-modal" class="absolute inset-0 hidden z-40 flex items-center justify-center p-4 modal-overlay bg-black/70">
+    <div class="result-card rounded-2xl p-6 max-w-sm w-full">
+     <h3 class="text-yellow-400 font-bold text-xl mb-4 text-center">👥 Ý kiến khán giả</h3>
+     <div id="audience-results" class="space-y-3 mb-4"><!-- Generated by JS -->
+     </div><button id="close-audience-btn" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold transition-colors"> Đóng </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      game_title: 'AI LÀ TRIỆU PHÚ',
+      subject_title: 'Tính chất vật lí của kim loại',
+      background_color: '#0a0a2e',
+      accent_color: '#ffd700',
+      text_color: '#ffffff',
+      button_color: '#3a7bd5',
+      font_family: 'Roboto'
+    };
+
+    // Questions about physical properties of metals for Grade 12
+    const questions = [
+      {
+        question: "Kim loại nào sau đây có tính dẻo cao nhất?",
+        answers: ["Vàng (Au)", "Bạc (Ag)", "Đồng (Cu)", "Nhôm (Al)"],
+        correct: 0,
+        explanation: "Vàng là kim loại có tính dẻo cao nhất, có thể dát mỏng đến 0,0001mm"
+      },
+      {
+        question: "Kim loại nào dẫn điện tốt nhất?",
+        answers: ["Đồng (Cu)", "Bạc (Ag)", "Vàng (Au)", "Nhôm (Al)"],
+        correct: 1,
+        explanation: "Bạc dẫn điện tốt nhất, tiếp theo là đồng, vàng, nhôm"
+      },
+      {
+        question: "Tính chất vật lí chung của kim loại là do yếu tố nào quyết định?",
+        answers: ["Cấu tạo mạng tinh thể", "Electron tự do trong kim loại", "Khối lượng nguyên tử", "Số lớp electron"],
+        correct: 1,
+        explanation: "Electron tự do trong mạng tinh thể kim loại quyết định tính chất vật lí chung"
+      },
+      {
+        question: "Kim loại nào có nhiệt độ nóng chảy cao nhất?",
+        answers: ["Sắt (Fe)", "Vonfram (W)", "Platin (Pt)", "Crom (Cr)"],
+        correct: 1,
+        explanation: "Vonfram có nhiệt độ nóng chảy cao nhất: 3422°C"
+      },
+      {
+        question: "Kim loại nào nhẹ nhất trong các kim loại sau?",
+        answers: ["Nhôm (Al)", "Magie (Mg)", "Liti (Li)", "Natri (Na)"],
+        correct: 2,
+        explanation: "Liti là kim loại nhẹ nhất với khối lượng riêng 0,53 g/cm³"
+      },
+      {
+        question: "Ánh kim của kim loại được giải thích bởi hiện tượng nào?",
+        answers: ["Hấp thụ ánh sáng", "Phản xạ ánh sáng bởi electron tự do", "Khúc xạ ánh sáng", "Tán xạ ánh sáng"],
+        correct: 1,
+        explanation: "Electron tự do hấp thụ và bức xạ lại ánh sáng tạo ánh kim"
+      },
+      {
+        question: "Kim loại kiềm có đặc điểm vật lí chung nào?",
+        answers: ["Cứng, khó nóng chảy", "Mềm, nhiệt độ nóng chảy thấp", "Nặng, dẫn điện kém", "Giòn, dễ vỡ"],
+        correct: 1,
+        explanation: "Kim loại kiềm mềm, nhiệt độ nóng chảy thấp do liên kết kim loại yếu"
+      },
+      {
+        question: "Tính cứng của kim loại phụ thuộc chủ yếu vào yếu tố nào?",
+        answers: ["Khối lượng nguyên tử", "Độ bền liên kết kim loại", "Số electron lớp ngoài cùng", "Bán kính nguyên tử"],
+        correct: 1,
+        explanation: "Độ bền liên kết kim loại càng lớn, kim loại càng cứng"
+      },
+      {
+        question: "Kim loại nào sau đây cứng nhất?",
+        answers: ["Sắt (Fe)", "Crom (Cr)", "Niken (Ni)", "Coban (Co)"],
+        correct: 1,
+        explanation: "Crom là kim loại cứng nhất, có thể cắt được thủy tinh"
+      },
+      {
+        question: "Tại sao đồng được dùng làm dây dẫn điện phổ biến hơn bạc?",
+        answers: ["Đồng dẫn điện tốt hơn bạc", "Đồng rẻ hơn bạc nhiều", "Đồng nhẹ hơn bạc", "Đồng bền hơn bạc"],
+        correct: 1,
+        explanation: "Mặc dù bạc dẫn điện tốt hơn nhưng đồng rẻ hơn nhiều"
+      },
+      {
+        question: "Nhiệt độ nóng chảy của kim loại phụ thuộc vào yếu tố nào?",
+        answers: ["Màu sắc của kim loại", "Độ bền liên kết trong mạng tinh thể", "Hình dạng tinh thể", "Độ tan trong nước"],
+        correct: 1,
+        explanation: "Liên kết kim loại càng bền, nhiệt độ nóng chảy càng cao"
+      },
+      {
+        question: "Kim loại nào có nhiệt độ nóng chảy thấp nhất?",
+        answers: ["Natri (Na)", "Thủy ngân (Hg)", "Kali (K)", "Gali (Ga)"],
+        correct: 1,
+        explanation: "Thủy ngân nóng chảy ở -39°C, là kim loại lỏng ở điều kiện thường"
+      },
+      {
+        question: "Trong mạng tinh thể kim loại, các nguyên tử kim loại được liên kết với nhau bằng?",
+        answers: ["Liên kết ion", "Liên kết cộng hóa trị", "Liên kết kim loại", "Lực Van der Waals"],
+        correct: 2,
+        explanation: "Liên kết kim loại do electron tự do liên kết các ion dương"
+      },
+      {
+        question: "Kim loại nào dẫn nhiệt tốt nhất trong các kim loại sau?",
+        answers: ["Đồng (Cu)", "Bạc (Ag)", "Nhôm (Al)", "Sắt (Fe)"],
+        correct: 1,
+        explanation: "Bạc dẫn nhiệt tốt nhất, sau đó là đồng và vàng"
+      },
+      {
+        question: "Tại sao kim loại có thể kéo thành sợi và dát mỏng?",
+        answers: ["Do liên kết ion mạnh", "Do electron tự do có thể di chuyển", "Do mạng tinh thể bền vững", "Do khối lượng riêng nhỏ"],
+        correct: 1,
+        explanation: "Các lớp nguyên tử trượt lên nhau mà electron tự do vẫn liên kết chúng"
+      }
+    ];
+
+    // Prize ladder
+    const prizes = [
+      "200.000đ", "400.000đ", "600.000đ", "1.000.000đ", "2.000.000đ",
+      "3.000.000đ", "6.000.000đ", "10.000.000đ", "14.000.000đ", "22.000.000đ",
+      "30.000.000đ", "40.000.000đ", "60.000.000đ", "85.000.000đ", "150.000.000đ"
+    ];
+
+    // Game state
+    let currentQuestion = 0;
+    let score = 0;
+    let timer = null;
+    let timeLeft = 30;
+    let isAnswering = false;
+    let lifelines = { fifty: true, audience: true, switch: true };
+    let shuffledQuestions = [];
+
+    // DOM elements
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultModal = document.getElementById('result-modal');
+    const audienceModal = document.getElementById('audience-modal');
+    const questionText = document.getElementById('question-text');
+    const questionNumber = document.getElementById('question-number');
+    const timerBar = document.getElementById('timer-bar');
+    const timerText = document.getElementById('timer-text');
+    const prizeLadder = document.getElementById('prize-ladder');
+    const answerButtons = ['a', 'b', 'c', 'd'].map(l => document.getElementById(`answer-${l}`));
+
+    // Initialize prize ladder
+    function initPrizeLadder() {
+      prizeLadder.innerHTML = prizes.map((prize, i) => {
+        const isMilestone = i === 4 || i === 9;
+        return `
+          <div class="prize-item py-1 px-2 rounded text-right ${isMilestone ? 'milestone' : 'text-gray-400'}" data-index="${i}">
+            <span class="text-gray-500">${i + 1}.</span> ${prize}
+          </div>
+        `;
+      }).reverse().join('');
+    }
+
+    // Update prize ladder
+    function updatePrizeLadder() {
+      const items = prizeLadder.querySelectorAll('.prize-item');
+      items.forEach(item => {
+        const idx = parseInt(item.dataset.index);
+        item.classList.remove('current', 'passed');
+        if (idx === currentQuestion) {
+          item.classList.add('current');
+        } else if (idx < currentQuestion) {
+          item.classList.add('passed');
+        }
+      });
+    }
+
+    // Shuffle array
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    // Start game
+    function startGame() {
+      currentQuestion = 0;
+      score = 0;
+      lifelines = { fifty: true, audience: true, switch: true };
+      shuffledQuestions = shuffleArray(questions);
+      
+      document.getElementById('lifeline-5050').classList.remove('used');
+      document.getElementById('lifeline-audience').classList.remove('used');
+      document.getElementById('lifeline-switch').classList.remove('used');
+      
+      startScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      resultModal.classList.add('hidden');
+      
+      initPrizeLadder();
+      loadQuestion();
+    }
+
+    // Load question
+    function loadQuestion() {
+      if (currentQuestion >= 15) {
+        endGame(true);
+        return;
+      }
+
+      const q = shuffledQuestions[currentQuestion];
+      questionText.textContent = q.question;
+      questionNumber.textContent = currentQuestion + 1;
+      
+      answerButtons.forEach((btn, i) => {
+        btn.querySelector('.answer-text').textContent = q.answers[i];
+        btn.className = 'answer-btn py-3 md:py-4 px-4 md:px-6 text-white text-sm md:text-base font-medium text-left';
+        btn.disabled = false;
+        btn.style.visibility = 'visible';
+      });
+      
+      updatePrizeLadder();
+      isAnswering = false;
+      startTimer();
+    }
+
+    // Timer
+    function startTimer() {
+      timeLeft = 30;
+      clearInterval(timer);
+      timerBar.parentElement.classList.remove('timer-critical');
+      
+      timer = setInterval(() => {
+        timeLeft -= 0.1;
+        const percent = (timeLeft / 30) * 100;
+        timerBar.style.width = `${percent}%`;
+        timerText.textContent = Math.ceil(timeLeft);
+        
+        if (timeLeft <= 10) {
+          timerBar.parentElement.classList.add('timer-critical');
+        }
+        
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          timeUp();
+        }
+      }, 100);
+    }
+
+    // Time up
+    function timeUp() {
+      isAnswering = true;
+      const q = shuffledQuestions[currentQuestion];
+      answerButtons[q.correct].classList.add('correct');
+      createStars(3, '#ff6b6b');
+      showFeedback('⏰ HẾT GIỜ!', 'wrong');
+      shakeScreen();
+      
+      setTimeout(() => {
+        endGame(false);
+      }, 2000);
+    }
+
+    // Select answer
+    function selectAnswer(index) {
+      if (isAnswering) return;
+      isAnswering = true;
+      clearInterval(timer);
+      
+      const q = shuffledQuestions[currentQuestion];
+      const btn = answerButtons[index];
+      
+      btn.classList.add('selected');
+      
+      setTimeout(() => {
+        if (index === q.correct) {
+          btn.classList.remove('selected');
+          btn.classList.add('correct');
+          score++;
+          createStars(15);
+          showFeedback('✓ CHÍNH XÁC!', 'correct');
+          
+          setTimeout(() => {
+            currentQuestion++;
+            loadQuestion();
+          }, 2000);
+        } else {
+          btn.classList.remove('selected');
+          btn.classList.add('wrong');
+          answerButtons[q.correct].classList.add('correct');
+          shakeScreen();
+          showFeedback('✗ SAI RỒI!', 'wrong');
+          
+          setTimeout(() => {
+            endGame(false);
+          }, 2000);
+        }
+      }, 1500);
+    }
+
+    // Create star effect
+    function createStars(count, color = '#ffd700') {
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const star = document.createElement('div');
+          star.className = 'star';
+          star.textContent = '⭐';
+          star.style.left = `${Math.random() * 100}%`;
+          star.style.top = `${Math.random() * 100}%`;
+          star.style.color = color;
+          star.style.fontSize = `${20 + Math.random() * 20}px`;
+          star.style.animationDuration = `${1.5 + Math.random()}s`;
+          document.body.appendChild(star);
+          
+          setTimeout(() => star.remove(), 2000);
+        }, i * 100);
+      }
+    }
+
+    // Screen shake effect
+    function shakeScreen() {
+      gameScreen.classList.add('screen-shake');
+      setTimeout(() => gameScreen.classList.remove('screen-shake'), 500);
+    }
+
+    // Show feedback text
+    function showFeedback(text, type) {
+      const feedback = document.createElement('div');
+      feedback.className = `feedback-text ${type}`;
+      feedback.textContent = text;
+      document.body.appendChild(feedback);
+      setTimeout(() => feedback.remove(), 1500);
+    }
+
+    // 50:50 lifeline
+    function useFiftyFifty() {
+      if (!lifelines.fifty || isAnswering) return;
+      lifelines.fifty = false;
+      document.getElementById('lifeline-5050').classList.add('used');
+      
+      const q = shuffledQuestions[currentQuestion];
+      const wrongAnswers = [0, 1, 2, 3].filter(i => i !== q.correct);
+      const toHide = shuffleArray(wrongAnswers).slice(0, 2);
+      
+      toHide.forEach(i => {
+        answerButtons[i].style.visibility = 'hidden';
+        answerButtons[i].disabled = true;
+      });
+    }
+
+    // Audience lifeline
+    function useAudience() {
+      if (!lifelines.audience || isAnswering) return;
+      lifelines.audience = false;
+      document.getElementById('lifeline-audience').classList.add('used');
+      
+      const q = shuffledQuestions[currentQuestion];
+      const results = generateAudienceResults(q.correct);
+      
+      document.getElementById('audience-results').innerHTML = ['A', 'B', 'C', 'D'].map((letter, i) => `
+        <div class="flex items-center gap-3">
+          <span class="text-yellow-400 font-bold w-6">${letter}:</span>
+          <div class="flex-1 bg-gray-700 rounded-full h-6 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-500 to-blue-400 h-full transition-all duration-1000" style="width: ${results[i]}%"></div>
+          </div>
+          <span class="text-white font-bold w-12 text-right">${results[i]}%</span>
+        </div>
+      `).join('');
+      
+      audienceModal.classList.remove('hidden');
+    }
+
+    // Generate audience results
+    function generateAudienceResults(correctIndex) {
+      const results = [0, 0, 0, 0];
+      const correctPercent = 40 + Math.floor(Math.random() * 35);
+      results[correctIndex] = correctPercent;
+      
+      let remaining = 100 - correctPercent;
+      for (let i = 0; i < 4; i++) {
+        if (i !== correctIndex) {
+          if (i === 3 || remaining === 0) {
+            results[i] = remaining;
+          } else {
+            results[i] = Math.floor(Math.random() * remaining);
+            remaining -= results[i];
+          }
+        }
+      }
+      return results;
+    }
+
+    // Switch question lifeline
+    function useSwitchQuestion() {
+      if (!lifelines.switch || isAnswering) return;
+      lifelines.switch = false;
+      document.getElementById('lifeline-switch').classList.add('used');
+      
+      // Get unused question
+      const unusedQuestions = questions.filter(q => !shuffledQuestions.slice(0, currentQuestion + 1).includes(q));
+      if (unusedQuestions.length > 0) {
+        shuffledQuestions[currentQuestion] = unusedQuestions[Math.floor(Math.random() * unusedQuestions.length)];
+        clearInterval(timer);
+        loadQuestion();
+      }
+    }
+
+    // End game
+    function endGame(completed) {
+      clearInterval(timer);
+      
+      const resultIcon = document.getElementById('result-icon');
+      const resultTitle = document.getElementById('result-title');
+      const resultMessage = document.getElementById('result-message');
+      const resultScore = document.getElementById('result-score');
+      const resultPrize = document.getElementById('result-prize');
+      
+      if (completed) {
+        resultIcon.textContent = '🏆';
+        resultTitle.textContent = 'CHIẾN THẮNG!';
+        resultMessage.textContent = 'Chúc mừng! Bạn đã trở thành TRIỆU PHÚ!';
+        createConfetti(50);
+      } else {
+        const safePrize = currentQuestion >= 10 ? prizes[9] : (currentQuestion >= 5 ? prizes[4] : '0đ');
+        resultIcon.textContent = currentQuestion >= 5 ? '🎖️' : '😔';
+        resultTitle.textContent = currentQuestion >= 5 ? 'DỪNG CUỘC CHƠI' : 'GAME OVER';
+        resultMessage.textContent = currentQuestion >= 5 
+          ? `Bạn đã đạt mốc an toàn!` 
+          : 'Chúc bạn may mắn lần sau!';
+        resultPrize.textContent = `Giải thưởng: ${safePrize}`;
+      }
+      
+      resultScore.textContent = `${score}/15 câu đúng`;
+      resultPrize.textContent = `Giải thưởng: ${score > 0 ? prizes[score - 1] : '0đ'}`;
+      
+      gameScreen.classList.add('hidden');
+      resultModal.classList.remove('hidden');
+    }
+
+    // Create confetti effect
+    function createConfetti(count) {
+      const colors = ['#ffd700', '#ff6b6b', '#51cf66', '#339af0', '#f06595'];
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const confetti = document.createElement('div');
+          confetti.className = 'confetti';
+          confetti.style.left = `${Math.random() * 100}%`;
+          confetti.style.top = '-20px';
+          confetti.style.width = `${10 + Math.random() * 10}px`;
+          confetti.style.height = `${10 + Math.random() * 10}px`;
+          confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+          document.body.appendChild(confetti);
+          
+          setTimeout(() => confetti.remove(), 3000);
+        }, i * 50);
+      }
+    }
+
+    // Event listeners
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('play-again-btn').addEventListener('click', startGame);
+    document.getElementById('close-audience-btn').addEventListener('click', () => {
+      audienceModal.classList.add('hidden');
+    });
+
+    answerButtons.forEach((btn, i) => {
+      btn.addEventListener('click', () => selectAnswer(i));
+    });
+
+    document.getElementById('lifeline-5050').addEventListener('click', useFiftyFifty);
+    document.getElementById('lifeline-audience').addEventListener('click', useAudience);
+    document.getElementById('lifeline-switch').addEventListener('click', useSwitchQuestion);
+
+    // Element SDK initialization
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const title = config.game_title || defaultConfig.game_title;
+          const subject = config.subject_title || defaultConfig.subject_title;
+          const fontFamily = config.font_family || defaultConfig.font_family;
+          
+          document.getElementById('main-title').textContent = title;
+          document.getElementById('subject-text').textContent = `Chủ đề: ${subject}`;
+          
+          document.body.style.fontFamily = `${fontFamily}, Roboto, sans-serif`;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+            },
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+            },
+            {
+              get: () => config.button_color || defaultConfig.button_color,
+              set: (v) => { config.button_color = v; window.elementSdk.setConfig({ button_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+          },
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title],
+          ['subject_title', config.subject_title || defaultConfig.subject_title]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d16be1e46e1daa5',t:'MTc3MTY4MjE0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
